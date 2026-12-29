@@ -37,6 +37,16 @@ uvicorn app:app --reload
 
 Visit: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) for the interactive Swagger documentation.
 
+## Limiting query results
+
+Add an optional non-negative integer `limit` to the JSON body of `POST /query/` to cap the rows returned after filtering.
+
+```json
+{"table": "Album", "fields": ["Title"], "filters": {"ArtistId": 1}, "limit": 5}
+```
+
+A limit of zero returns no rows. Omit `limit` to return all matching rows.
+
 ## Project Structure
 
 ```

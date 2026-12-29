@@ -155,3 +155,24 @@ def test_query(api_url: str, request_body, expected_status_code, expected_sql_qu
         assert data['result'] == expected_query_result
     else:
         assert data['detail'] == expected_query_result
+
+
+@pytest.mark.parametrize("limit", [0, 1])
+def test_query_limit_after_filter(api_url: str, limit: int) -> None:
+    payload = {
+        "table": "Album",
+        "fields": ["ArtistId"],
+        "filters": {"ArtistId": 1},
+        "limit": limit,
+    }
+    response = requests.post(f"{api_url}/query/", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert "LIMIT" in data["query"]
+    assert data["result"] == [{"ArtistId": 1}] * limit
+
+
+@pytest.mark.parametrize("limit", [-1, 1.5, True])
+def test_query_rejects_invalid_limit(api_url: str, limit) -> None:
+    response = requests.post(f"{api_url}/query/", json={"table": "Album", "limit": limit})
+    assert response.status_code == 422
