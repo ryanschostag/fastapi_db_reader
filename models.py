@@ -1,5 +1,5 @@
 from typing import List, Dict, Any, Optional
-from pydantic import BaseModel, RootModel
+from pydantic import BaseModel, Field, RootModel
 
 
 class TableSchema(RootModel[Dict[str, str]]):
@@ -27,6 +27,7 @@ class QueryRequest(BaseModel):
     table: str
     fields: Optional[List[str]] = None
     filters: Optional[Dict[str, Any]] = None
+    limit: Optional[int] = Field(default=None, ge=0, strict=True, description="Maximum number of rows to return")
 
 
 class TableList(BaseModel):

@@ -66,7 +66,8 @@ def create_app(interface : DBInterface) -> FastAPI:
                 "fields": ["AlbumId", "Title"],
                 "filters": {
                     "ArtistId": 1
-                }
+                },
+                "limit": 5
             }
         """
         result = interface.query(interface.metadata, request)

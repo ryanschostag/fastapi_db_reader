@@ -221,6 +221,9 @@ class DBInterface(Setup):
                 conditions = [table.c[key] == value for key, value in filters.items()]
                 stmt = stmt.where(and_(*conditions)) 
 
+            if request.limit is not None:
+                stmt = stmt.limit(request.limit)
+
             with self.engine.connect() as conn:
                 response = conn.execute(stmt).fetchall()
                 result['query'] = str(stmt)
