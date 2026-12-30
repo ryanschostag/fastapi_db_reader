@@ -69,6 +69,15 @@ def create_app(interface : DBInterface) -> FastAPI:
                 },
                 "limit": 5
             }
+
+        Or with pagination (cannot be combined with `limit`):
+
+            {
+                "table": "Album",
+                "fields": ["AlbumId", "Title"],
+                "page": 1,
+                "page_size": 10
+            }
         """
         result = interface.query(interface.metadata, request)
         if 'error' in result:

@@ -176,3 +176,85 @@ def test_query_limit_after_filter(api_url: str, limit: int) -> None:
 def test_query_rejects_invalid_limit(api_url: str, limit) -> None:
     response = requests.post(f"{api_url}/query/", json={"table": "Album", "limit": limit})
     assert response.status_code == 422
+
+
+def test_query_pagination_slices_and_metadata(api_url: str) -> None:
+    full_response = requests.post(
+        f"{api_url}/query/",
+        json={"table": "Artist", "fields": ["ArtistId", "Name"]},
+    )
+    assert full_response.status_code == 200
+    all_rows = full_response.json()["result"]
+    assert full_response.json()["pagination"] is None
+
+    page1 = requests.post(
+        f"{api_url}/query/",
+        json={"table": "Artist", "fields": ["ArtistId", "Name"], "page": 1, "page_size": 10},
+    )
+    assert page1.status_code == 200
+    data1 = page1.json()
+    assert "LIMIT" in data1["query"] and "OFFSET" in data1["query"]
+    assert data1["result"] == all_rows[:10]
+    assert data1["pagination"] == {
+        "page": 1,
+        "page_size": 10,
+        "total_items": len(all_rows),
+        "total_pages": (len(all_rows) + 9) // 10,
+    }
+
+    page2 = requests.post(
+        f"{api_url}/query/",
+        json={"table": "Artist", "fields": ["ArtistId", "Name"], "page": 2, "page_size": 10},
+    )
+    assert page2.status_code == 200
+    assert page2.json()["result"] == all_rows[10:20]
+
+    out_of_range = requests.post(
+        f"{api_url}/query/",
+        json={"table": "Artist", "fields": ["ArtistId", "Name"], "page": 999, "page_size": 10},
+    )
+    assert out_of_range.status_code == 200
+    assert out_of_range.json()["result"] == []
+    assert out_of_range.json()["pagination"]["total_items"] == len(all_rows)
+
+
+def test_query_pagination_after_filter_and_default_page(api_url: str) -> None:
+    response = requests.post(
+        f"{api_url}/query/",
+        json={
+            "table": "Album",
+            "fields": ["AlbumId", "ArtistId"],
+            "filters": {"ArtistId": 1},
+            "page_size": 1,
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["result"]) == 1
+    assert data["pagination"] == {
+        "page": 1,
+        "page_size": 1,
+        "total_items": 2,
+        "total_pages": 2,
+    }
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"table": "Album", "page": 0, "page_size": 5},
+        {"table": "Album", "page": -1, "page_size": 5},
+        {"table": "Album", "page": 1.5, "page_size": 5},
+        {"table": "Album", "page": True, "page_size": 5},
+        {"table": "Album", "page": 1, "page_size": 0},
+        {"table": "Album", "page": 1, "page_size": -2},
+        {"table": "Album", "page": 1, "page_size": 2.5},
+        {"table": "Album", "page": 1, "page_size": True},
+        {"table": "Album", "page": 2},
+        {"table": "Album", "limit": 5, "page": 1, "page_size": 5},
+        {"table": "Album", "limit": 5, "page_size": 5},
+    ],
+)
+def test_query_rejects_invalid_pagination(api_url: str, payload: dict) -> None:
+    response = requests.post(f"{api_url}/query/", json=payload)
+    assert response.status_code == 422

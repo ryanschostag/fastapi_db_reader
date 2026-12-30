@@ -47,6 +47,16 @@ Add an optional non-negative integer `limit` to the JSON body of `POST /query/` 
 
 A limit of zero returns no rows. Omit `limit` to return all matching rows.
 
+## Paginating query results
+
+Add positive integers `page` (1-based, defaults to `1` when omitted) and `page_size` to the JSON body of `POST /query/` to paginate results after filtering.
+
+```json
+{"table": "Album", "fields": ["AlbumId", "Title"], "page": 2, "page_size": 10}
+```
+
+Paginated responses include a `pagination` object with `page`, `page_size`, `total_items`, and `total_pages`. Pagination cannot be combined with `limit`.
+
 ## Project Structure
 
 ```

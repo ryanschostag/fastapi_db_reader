@@ -6,7 +6,8 @@ from typing import Optional, Union
 import logging
 import logging.config
 import configparser
-from sqlalchemy import create_engine, MetaData, Table, select, and_, text
+import math
+from sqlalchemy import create_engine, MetaData, Table, select, and_, text, func
 from sqlalchemy.exc import SQLAlchemyError
 import settings
 import models
@@ -217,14 +218,31 @@ class DBInterface(Setup):
                 stmt = select(table)  # Select all columns            
 
             # Build WHERE clause
+            conditions = []
             if filters:
                 conditions = [table.c[key] == value for key, value in filters.items()]
-                stmt = stmt.where(and_(*conditions)) 
+                stmt = stmt.where(and_(*conditions))
 
             if request.limit is not None:
                 stmt = stmt.limit(request.limit)
 
             with self.engine.connect() as conn:
+                if request.page_size is not None:
+                    page = request.page or 1
+                    count_stmt = select(func.count()).select_from(table)
+                    if conditions:
+                        count_stmt = count_stmt.where(and_(*conditions))
+                    total_items = conn.execute(count_stmt).scalar_one()
+                    total_pages = math.ceil(total_items / request.page_size) if total_items > 0 else 0
+                    offset = (page - 1) * request.page_size
+                    stmt = stmt.limit(request.page_size).offset(offset)
+                    result['pagination'] = {
+                        'page': page,
+                        'page_size': request.page_size,
+                        'total_items': total_items,
+                        'total_pages': total_pages,
+                    }
+
                 response = conn.execute(stmt).fetchall()
                 result['query'] = str(stmt)
                 result['result'] = [dict(row._mapping) for row in response]
