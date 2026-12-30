@@ -6,6 +6,10 @@
 - Pydantic models define and validate API request and response data. Dependencies are pinned in `requirements.txt`; CI currently runs tests on Python 3.12.
 - Keep changes compatible with Python 3.9 and the versions and major APIs already used by this project unless a version upgrade is explicitly requested.
 - Follow the existing module boundaries: `app.py` defines the FastAPI application and routes, `db_interface.py` handles database access, `models.py` defines API schemas, and `settings.py` provides defaults.
+- The project uses `pytest` for testing, with a local Uvicorn server started for integration tests. The test suite is run with `pytest -vv --full-trace --junitxml=pytest-report.xml`. The project uses `black` for formatting and `ruff` for linting.
+- The project is hosted on GitHub and uses Pull Requests for code review. Each PR should be focused on a single issue or feature, with tests and documentation updated as needed.
+- Follow software engineering best practices for code clarity, maintainability, and test coverage. Avoid unrelated changes, broad refactors, or formatting-only changes unless requested.
+  * Some of these best practices include but are not limited to: using clear names, small cohesive functions, type annotations, PEP8 formatting, and avoiding global state or mutable singletons, LEAN, DRY, and SOLID principles.
 
 ## Implementation practices
 
